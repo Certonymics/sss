@@ -1,4 +1,4 @@
-CFLAGS += -g -O2 -m64 -std=c99 -pedantic \
+CFLAGS += -g -O2 -std=c99 -pedantic \
 	-Wall -Wshadow -Wpointer-arith -Wcast-qual -Wformat -Wformat-security \
 	-Werror=format-security -Wstrict-prototypes -Wmissing-prototypes \
 	-D_FORTIFY_SOURCE=2 -fPIC -fno-strict-overflow
@@ -8,13 +8,19 @@ UNAME_S := $(shell uname -s)
 
 all: libsss.a
 
-libsss.a: randombytes/librandombytes.a $(OBJS)
-    ifeq ($(UNAME_S),Linux)
-		$(AR) -rcs libsss.a $^
-    endif
-    ifeq ($(UNAME_S),Darwin)
-		libtool -static -o libsss.a $^
-    endif
+USE_AR = 
+ifneq (,$(findstring emcc,$(CC)))
+  USE_AR = 1
+endif
+ifeq ($(UNAME_S),Linux)
+  USE_AR = 1
+endif
+libsss.a: $(OBJS)
+ifdef USE_AR
+	$(AR) -rcs libsss.a $^
+else
+	libtool -static -o libsss.a $^
+endif
 
 randombytes/librandombytes.a:
 	$(MAKE) -C randombytes librandombytes.a
