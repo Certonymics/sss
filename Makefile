@@ -34,9 +34,11 @@ hazmat.o: CFLAGS += -funroll-loops
 
 test_hazmat.out: $(OBJS)
 test_sss.out: $(OBJS)
+# Supplies its own failing randombytes, so randombytes.o is left out
+test_rng_failure.out: hazmat.o sss.o tweetnacl.o
 
 .PHONY: check
-check: test_hazmat.out test_sss.out
+check: test_hazmat.out test_sss.out test_rng_failure.out
 
 .PHONY: clean
 clean:

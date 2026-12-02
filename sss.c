@@ -76,8 +76,8 @@ static const sss_Keyshare* get_keyshare_const(const sss_Share *share)
 /*
  * Create `n` shares with theshold `k` and write them to `out`
  */
-void sss_create_shares(sss_Share *out, const unsigned char *data,
-                       uint8_t n, uint8_t k)
+int sss_create_shares(sss_Share *out, const unsigned char *data,
+                      uint8_t n, uint8_t k)
 {
 	unsigned char key[32];
 	unsigned char m[crypto_secretbox_ZEROBYTES + sss_MLEN] = { 0 };
@@ -88,7 +88,10 @@ void sss_create_shares(sss_Share *out, const unsigned char *data,
 	size_t idx;
 
 	/* Generate a random encryption key */
-	randombytes(key, sizeof(key));
+	if (randombytes(key, sizeof(key)) != 0) {
+		memset(out, 0, (size_t) n * sizeof(sss_Share));
+		return -1;
+	}
 
 	/* AEAD encrypt the data with the key */
 	memcpy(&m[crypto_secretbox_ZEROBYTES], data, sss_MLEN);
@@ -96,7 +99,11 @@ void sss_create_shares(sss_Share *out, const unsigned char *data,
 	assert(tmp == 0); /* should always happen */
 
 	/* Generate KeyShares */
-	sss_create_keyshares(keyshares, key, n, k);
+	if (sss_create_keyshares(keyshares, key, n, k) != 0) {
+		memset(key, 0, sizeof(key));
+		memset(out, 0, (size_t) n * sizeof(sss_Share));
+		return -1;
+	}
 
 	/* Build regular shares */
 	for (idx = 0; idx < n; idx++) {
@@ -105,6 +112,7 @@ void sss_create_shares(sss_Share *out, const unsigned char *data,
 		memcpy(get_ciphertext((sss_Share*) &out[idx]),
 		       &c[crypto_secretbox_BOXZEROBYTES], sss_CLEN);
 	}
+	return 0;
 }
 
 

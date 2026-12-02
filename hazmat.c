@@ -24,6 +24,16 @@
 #include <string.h>
 
 
+/*
+ * Clear secret data in a way the compiler cannot remove as a dead store
+ */
+static void sss_wipe(void *buf, size_t len)
+{
+	volatile uint8_t *p = buf;
+	while (len--) *p++ = 0;
+}
+
+
 typedef struct {
 	uint8_t x;
 	uint8_t y;
@@ -271,7 +281,7 @@ gf256_inv(uint32_t r[8], uint32_t x[8])
  * that the array `out` has enough space to hold at least `n` sss_Keyshare
  * structs.
  */
- void
+ int
  sss_create_keyshares(sss_Keyshare *out,
                       const uint8_t key[32],
                       uint8_t n,
@@ -288,8 +298,15 @@ gf256_inv(uint32_t r[8], uint32_t x[8])
 	/* Put the secret in the bottom part of the polynomial */
 	bitslice(poly0, key);
 
-	/* Generate the other terms of the polynomial */
-	randombytes((void*) poly, sizeof(poly));
+	/* Generate the other terms of the polynomial. Without them the shares
+	 * would reveal the key, so a failed random source fails the call and
+	 * leaves nothing in `out`. */
+	if (randombytes((void*) poly, sizeof(poly)) != 0) {
+		sss_wipe(poly0, sizeof(poly0));
+		sss_wipe(poly, sizeof(poly));
+		sss_wipe(out, (size_t) n * sizeof(sss_Keyshare));
+		return -1;
+	}
 
 	for (share_idx = 0; share_idx < n; share_idx++) {
 		/* x value is in 1..n */
@@ -309,6 +326,12 @@ gf256_inv(uint32_t r[8], uint32_t x[8])
 		}
 		unbitslice(&out[share_idx][1], y);
 	}
+
+	sss_wipe(poly0, sizeof(poly0));
+	sss_wipe(poly, sizeof(poly));
+	sss_wipe(y, sizeof(y));
+	sss_wipe(tmp, sizeof(tmp));
+	return 0;
 }
 
 

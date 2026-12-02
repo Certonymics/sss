@@ -9,24 +9,24 @@ int main(void)
 	int tmp;
 
 	/* Normal operation */
-	sss_create_shares(shares, data, 1, 1);
+	assert(sss_create_shares(shares, data, 1, 1) == 0);
 	tmp = sss_combine_shares(restored, (const sss_Share*) shares, 1);
 	assert(tmp == 0);
 	assert(memcmp(restored, data, sss_MLEN) == 0);
 
 	/* A lot of shares */
-	sss_create_shares(shares, data, 255, 255);
+	assert(sss_create_shares(shares, data, 255, 255) == 0);
 	tmp = sss_combine_shares(restored, (const sss_Share*) shares, 255);
 	assert(tmp == 0);
 	assert(memcmp(restored, data, sss_MLEN) == 0);
 
 	/* Not enough shares to restore secret */
-	sss_create_shares(shares, data, 100, 100);
+	assert(sss_create_shares(shares, data, 100, 100) == 0);
 	tmp = sss_combine_shares(restored, (const sss_Share*) shares, 99);
 	assert(tmp == -1);
 
 	/* Too many secrets should also restore the secret */
-	sss_create_shares(shares, data, 200, 100);
+	assert(sss_create_shares(shares, data, 200, 100) == 0);
 	tmp = sss_combine_shares(restored, (const sss_Share*) shares, 200);
 	assert(tmp == 0);
 	assert(memcmp(restored, data, sss_MLEN) == 0);

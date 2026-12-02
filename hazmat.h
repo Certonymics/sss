@@ -38,8 +38,11 @@ typedef uint8_t sss_Keyshare[sss_KEYSHARE_LEN];
  *
  * If you are looking for a function that *just* creates shares of arbitrary
  * data, you should use the `sss_create_shares` function in `sss.h`.
+ *
+ * Returns 0 on success. Returns -1 if the random source failed; `out` is
+ * then zeroed and must not be used.
  */
-void sss_create_keyshares(sss_Keyshare *out,
+int sss_create_keyshares(sss_Keyshare *out,
                           const uint8_t key[32],
                           uint8_t n,
                           uint8_t k);

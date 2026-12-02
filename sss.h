@@ -46,8 +46,11 @@ typedef uint8_t sss_Share[sss_SHARE_LEN];
  * This function will put the resulting shares in the array pointed to by
  * `out`. The caller has to guarantee that this array will fit at least `n`
  * instances of `sss_Share`.
+ *
+ * Returns 0 on success. Returns -1 if the random source failed; `out` is
+ * then zeroed and must not be used.
  */
-void sss_create_shares(sss_Share *out,
+int sss_create_shares(sss_Share *out,
                        const uint8_t *data,
                        uint8_t n,
                        uint8_t k);
