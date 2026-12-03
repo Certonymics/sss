@@ -18,7 +18,18 @@
 #include "sss.h"
 #include "tweetnacl.h"
 #include <assert.h>
+#include <stdint.h>
 #include <string.h>
+
+
+/*
+ * Clear secret data in a way the compiler cannot remove as a dead store
+ */
+static void sss_wipe(void *buf, size_t len)
+{
+	volatile uint8_t *p = buf;
+	while (len--) *p++ = 0;
+}
 
 
 /*
@@ -76,19 +87,21 @@ static const sss_Keyshare* get_keyshare_const(const sss_Share *share)
 /*
  * Create `n` shares with theshold `k` and write them to `out`
  */
-void sss_create_shares(sss_Share *out, const unsigned char *data,
-                       uint8_t n, uint8_t k)
+int sss_create_shares(sss_Share *out, const unsigned char *data,
+                      uint8_t n, uint8_t k)
 {
 	unsigned char key[32];
 	unsigned char m[crypto_secretbox_ZEROBYTES + sss_MLEN] = { 0 };
 	unsigned long long mlen = sizeof(m); /* length includes zero-bytes */
 	unsigned char c[mlen];
-	int tmp;
+	int tmp, ret = -1;
 	sss_Keyshare keyshares[n];
 	size_t idx;
 
 	/* Generate a random encryption key */
-	randombytes(key, sizeof(key));
+	if (randombytes(key, sizeof(key)) != 0) {
+		goto out;
+	}
 
 	/* AEAD encrypt the data with the key */
 	memcpy(&m[crypto_secretbox_ZEROBYTES], data, sss_MLEN);
@@ -96,7 +109,9 @@ void sss_create_shares(sss_Share *out, const unsigned char *data,
 	assert(tmp == 0); /* should always happen */
 
 	/* Generate KeyShares */
-	sss_create_keyshares(keyshares, key, n, k);
+	if (sss_create_keyshares(keyshares, key, n, k) != 0) {
+		goto out;
+	}
 
 	/* Build regular shares */
 	for (idx = 0; idx < n; idx++) {
@@ -105,6 +120,18 @@ void sss_create_shares(sss_Share *out, const unsigned char *data,
 		memcpy(get_ciphertext((sss_Share*) &out[idx]),
 		       &c[crypto_secretbox_BOXZEROBYTES], sss_CLEN);
 	}
+	ret = 0;
+
+out:
+	/* The key, the plaintext and the key shares are secret on every path */
+	sss_wipe(key, sizeof(key));
+	sss_wipe(m, sizeof(m));
+	sss_wipe(c, sizeof(c));
+	sss_wipe(keyshares, sizeof(keyshares));
+	if (ret != 0) {
+		sss_wipe(out, (size_t) n * sizeof(sss_Share));
+	}
+	return ret;
 }
 
 

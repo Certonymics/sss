@@ -13,19 +13,19 @@ static void test_key_shares(void)
 		key[idx] = idx;
 	}
 
-	sss_create_keyshares(key_shares, key, 1, 1);
+	assert(sss_create_keyshares(key_shares, key, 1, 1) == 0);
 	sss_combine_keyshares(restored, (const sss_Keyshare*) key_shares, 1);
 	assert(memcmp(key, restored, 32) == 0);
 
-	sss_create_keyshares(key_shares, key, 3, 2);
+	assert(sss_create_keyshares(key_shares, key, 3, 2) == 0);
 	sss_combine_keyshares(restored, (const sss_Keyshare*) key_shares[1], 2);
 	assert(memcmp(key, restored, 32) == 0);
 
-	sss_create_keyshares(key_shares, key, 255, 127);
+	assert(sss_create_keyshares(key_shares, key, 255, 127) == 0);
 	sss_combine_keyshares(restored, (const sss_Keyshare*) key_shares[128], 127);
 	assert(memcmp(key, restored, 32) == 0);
 
-	sss_create_keyshares(key_shares, key, 255, 255);
+	assert(sss_create_keyshares(key_shares, key, 255, 255) == 0);
 	sss_combine_keyshares(restored, (const sss_Keyshare*) key_shares, 255);
 	assert(memcmp(key, restored, 32) == 0);
 }
